@@ -10,9 +10,10 @@ camera tile in the Apple Home app costs almost nothing.
 
 Two cards in the Apple Home app:
 
-![Flight radar card](docs/flight_radar.png)
-
-![Heating rooms card](docs/heating_rooms.png)
+<p>
+  <img src="docs/flight_radar.png" alt="Flight radar card in the Home app" width="45%">
+  <img src="docs/heating_rooms.png" alt="Heating rooms card in the Home app" width="45%">
+</p>
 
 ## Install
 
