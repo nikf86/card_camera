@@ -32,7 +32,9 @@
       "too_heavy": "Too heavy for small servers: at 1920×1080 use at most 2 frames per second."
     },
     "abort": {
-      "no_cards": "No cards yet. Save a card as a .py file in {folder} (the README has an example), then add Card Camera again."
+      "no_cards": "No cards yet. Save a card as a .py file in {folder} (the README has an example), then add Card Camera again.",
+      "already_configured": "This camera is already set up.",
+      "yaml_error": "The camera in YAML has an error; see Settings → Repairs."
     }
   },
   "options": {
@@ -57,7 +59,8 @@
       "too_heavy": "Too heavy for small servers: at 1920×1080 use at most 2 frames per second."
     },
     "abort": {
-      "card_missing": "Card file '{card}' was not found in the card folder."
+      "card_missing": "Card file '{card}' was not found in the card folder.",
+      "yaml_managed": "This camera is set up in YAML. Change its card_camera: entry and restart Home Assistant."
     }
   },
   "selector": {
@@ -115,6 +118,10 @@
     "card_missing": {
       "title": "Card for {camera} not found",
       "description": "The camera {camera} uses {file}, which no longer exists or doesn't load. Put the file back, or delete this camera and add it again with another card."
+    },
+    "yaml_error": {
+      "title": "Card Camera '{name}' in YAML has an error",
+      "description": "The camera couldn't be created from YAML: {error}.\n\nFix the `card_camera:` entry (for example in your package) and restart Home Assistant."
     }
   }
 }

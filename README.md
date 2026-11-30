@@ -26,7 +26,7 @@ HACS → ⋮ → **Custom repositories** → add this repository's URL as type
 
 ## Example: four sensors in Apple Home
 
-<img src="docs/phone_four_tiles.png" alt="Four sensor tiles as a camera in the Home app" width="45%">
+<img src="docs/phone_four_tiles_v2.png" alt="Four sensor tiles as a camera in the Home app" width="45%">
 
 **1. The card** – save as `/config/card_camera/four_tiles.py` and put your own entity
 IDs in `TILES` (name, entity, icon: `thermometer`, `drop`, `flash` or `sun`):
@@ -136,14 +136,17 @@ def _background(w: int, h: int) -> Image.Image:
 CARD = FourTilesCard
 ```
 
-**2. The camera** – **Settings → Devices & services → Add integration → Card Camera**,
-name it `Apple Home Feed`, pick **Four tiles**, 1280×720 and 0.2 fps. This creates
-`camera.apple_home_feed`.
-
-**3. The package** – save as `/config/packages/apple_home_feed.yaml`. It gives the
-camera its own HomeKit accessory; no `stream_source` is needed, the camera provides it:
+**2. The package** – save as `/config/packages/apple_home_feed.yaml`. It creates the
+camera (`camera.apple_home_feed`) and gives it its own HomeKit accessory; no
+`stream_source` is needed, the camera provides it:
 
 ```yaml
+card_camera:
+  - name: Apple Home Feed
+    card: four_tiles
+    resolution: 1280x720
+    fps: 0.2
+
 homekit:
   - name: Apple Home Feed
     port: 21070
@@ -168,7 +171,13 @@ homeassistant:
   packages: !include_dir_named packages
 ```
 
-**4. Pair** – restart Home Assistant, then in the Home app tap **+ → Add Accessory** and
+Already have a `homekit:` setup in `configuration.yaml` or another file? Keep it:
+Home Assistant merges this package's accessory with it. Each accessory needs its own
+port. A camera from YAML is updated from the package on every restart; cameras can
+also be added in the UI (**Settings → Devices & services → Add integration →
+Card Camera**) instead of the `card_camera:` block.
+
+**3. Pair** – restart Home Assistant, then in the Home app tap **+ → Add Accessory** and
 enter the code from the **HomeKit Pairing** notification in Home Assistant.
 
 To make your own card, feed this example to an AI tool along with your entity names
