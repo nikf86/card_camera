@@ -24,180 +24,92 @@ costs almost nothing.
 HACS → ⋮ → **Custom repositories** → add this repository's URL as type
 *Integration* → install **Card Camera** → restart Home Assistant.
 
-## Add a camera
+## Example: four sensors in Apple Home
 
-1. Save a card as a `.py` file in `/config/card_camera/` (the example below).
-2. **Settings → Devices & services → Add integration → Card Camera.**
-3. Pick the card, the resolution and the frame rate.
+<img src="docs/example_home_app.png" alt="Four sensor tiles as a camera in the Home app" width="45%">
 
-After editing a card file, reload its camera (**Card Camera → ⋮ → Reload**).
-A card with an error shows up under **Settings → Repairs** with the file and line.
-
-## Example card
-
-Four entities as tiles. Save it as `/config/card_camera/four_entities.py` and
-replace the four entity IDs under `ENTITIES` with your own.
-
-To make your own card, feed this example to an AI tool along with your entity
-names and describe the card you want.
+**1. The card** – save as `/config/card_camera/four_tiles.py` and put your own entity
+IDs in `TILES` (name, entity, icon: `thermometer`, `drop`, `flash` or `sun`):
 
 ```python
 from __future__ import annotations
 
-from dataclasses import dataclass
+import math
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
-from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.helpers import entity_registry as er
-from homeassistant.util import dt as dt_util
+from custom_components.card_camera.card import Card, fit_text, font
 
-from custom_components.card_camera.card import Card, fit_text, font, number
-
-ENTITIES = [
-    "sensor.living_room_temperature",
-    "sensor.living_room_humidity",
-    "sensor.outdoor_temperature",
-    "binary_sensor.front_door",
+TILES = [
+    ("Sensor 1", "sensor.sensor_1", "thermometer"),
+    ("Sensor 2", "sensor.sensor_2", "drop"),
+    ("Sensor 3", "sensor.sensor_3", "flash"),
+    ("Sensor 4", "sensor.sensor_4", "sun"),
 ]
 
 ORANGE = (255, 159, 10)
-BLUE = (10, 132, 255)
-CYAN = (100, 210, 255)
-GREEN = (48, 209, 88)
-YELLOW = (255, 214, 10)
-PURPLE = (191, 90, 242)
-INDIGO = (94, 92, 230)
-GREY = (142, 142, 147)
-ACCENTS = {
-    "temperature": ORANGE, "humidity": CYAN, "moisture": CYAN, "battery": GREEN,
-    "power": YELLOW, "energy": YELLOW, "illuminance": YELLOW, "carbon_dioxide": PURPLE,
-    "volatile_organic_compounds": PURPLE, "pm25": PURPLE, "pressure": INDIGO,
-}
-BINARY_WORDS = {
-    "door": ("Open", "Closed"), "window": ("Open", "Closed"), "opening": ("Open", "Closed"),
-    "garage_door": ("Open", "Closed"), "motion": ("Detected", "Clear"),
-    "occupancy": ("Detected", "Clear"), "presence": ("Home", "Away"),
-    "moisture": ("Wet", "Dry"), "smoke": ("Detected", "Clear"),
-}
-GRID = {1: (1, 1), 2: (2, 1), 3: (3, 1), 4: (2, 2)}
+WHITE = (255, 255, 255)
 
 
-@dataclass(frozen=True, slots=True)
-class Tile:
-    name: str
-    value: str
-    unit: str = ""
-    detail: str = ""
-    accent: tuple[int, int, int] = BLUE
-    available: bool = True
-
-
-class FourEntitiesCard(Card):
-    title = "Four entities"
-    description = "Four entities as tiles with name, value and unit."
+class FourTilesCard(Card):
+    title = "Four tiles"
+    description = "Four sensors as Home-app style tiles."
     default_fps = 0.2
 
     @property
     def watched(self) -> list[str]:
-        return ENTITIES
+        return [entity for _, entity, _ in TILES]
 
-    def collect(self) -> tuple[list[Tile], str]:
-        tiles = [self._tile(e) for e in ENTITIES[:4]]
-        return tiles, "Updated " + dt_util.now().strftime("%H:%M")
+    def collect(self) -> list[tuple[str, str, str]]:
+        rows = []
+        for name, entity, icon in TILES:
+            st = self.hass.states.get(entity)
+            if st is None or st.state in ("unavailable", "unknown"):
+                value = "–"
+            else:
+                unit = st.attributes.get("unit_of_measurement") or ""
+                value = f"{st.state} {unit}".strip()
+            rows.append((name, value, icon))
+        return rows
 
-    def _tile(self, entity_id: str) -> Tile:
-        state = self.hass.states.get(entity_id)
-        if state is None:
-            return Tile(entity_id, "--", detail="Not found", available=False)
-        if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
-            return Tile(state.name, "--", detail="No Response", available=False)
-        domain = entity_id.split(".", 1)[0]
-        attrs = state.attributes
-        if domain == "climate":
-            cur = attrs.get("current_temperature")
-            action = attrs.get("hvac_action") or state.state
-            parts = [str(action).replace("_", " ").capitalize()]
-            if attrs.get("temperature") is not None and state.state != "off":
-                parts.append(f"{number(attrs['temperature'])}°")
-            if attrs.get("current_humidity") is not None:
-                parts.append(f"{number(attrs['current_humidity'])} %")
-            return Tile(state.name, number(cur) if cur is not None else "--",
-                        str(self.hass.config.units.temperature_unit), " · ".join(parts),
-                        ORANGE if action in ("heating", "preheating") else GREY)
-        if domain == "binary_sensor":
-            on, off = BINARY_WORDS.get(attrs.get("device_class"), ("On", "Off"))
-            is_on = state.state == "on"
-            return Tile(state.name, on if is_on else off, accent=ORANGE if is_on else GREY)
-        if domain in ("switch", "light", "input_boolean", "fan"):
-            is_on = state.state == "on"
-            return Tile(state.name, "On" if is_on else "Off", accent=YELLOW if is_on else GREY)
-        unit = str(attrs.get(ATTR_UNIT_OF_MEASUREMENT) or "")
-        return Tile(state.name, number(state.state, self._precision(entity_id)), unit,
-                    accent=ACCENTS.get(attrs.get("device_class"), BLUE))
-
-    def _precision(self, entity_id: str) -> int | None:
-        entry = er.async_get(self.hass).async_get(entity_id)
-        if entry is None:
-            return None
-        opts = entry.options.get("sensor", {})
-        prec = opts.get("display_precision", opts.get("suggested_display_precision"))
-        return int(prec) if prec is not None else None
-
-    def draw(self, data: tuple[list[Tile], str]) -> Image.Image:
-        tiles, footer = data
-        w, h, s = self.width, self.height, self.scale
-        img = _background(w, h)
-        n = max(1, min(len(tiles), 4))
-        cols, rows = GRID[n]
-        pad, gap, foot = 44 * s, 28 * s, 40 * s
-        tw = (w - 2 * pad - (cols - 1) * gap) / cols
-        th = (h - 2 * pad - foot - (rows - 1) * gap) / rows
-        rad = round(34 * s)
-        boxes = []
-        for i in range(n):
-            c, r = i % cols, i // cols
-            x0, y0 = pad + c * (tw + gap), pad + r * (th + gap)
-            boxes.append((x0, y0, x0 + tw, y0 + th))
-
-        q = 4
-        glow = Image.new("RGB", (w // q, h // q), (0, 0, 0))
-        gd = ImageDraw.Draw(glow)
-        for (x0, y0, x1, y1), t in zip(boxes, tiles, strict=False):
-            if t.available:
-                r = 0.42 * min(x1 - x0, y1 - y0)
-                gd.ellipse(((x1 - 1.6 * r) / q, (y0 - 0.3 * r) / q, (x1 + 0.2 * r) / q, (y0 + 1.5 * r) / q),
-                           fill=tuple(c // 3 for c in t.accent))
-        glow = glow.filter(ImageFilter.GaussianBlur(70 * s / q)).resize((w, h), Image.Resampling.BILINEAR)
-        img = ImageChops.add(img, glow)
-
+    def draw(self, rows: list[tuple[str, str, str]]) -> Image.Image:
+        s = self.scale
+        img = _background(self.width, self.height)
         d = ImageDraw.Draw(img, "RGBA")
-        f_name, f_detail, f_foot = font(30 * s, 500), font(25 * s), font(22 * s)
-        for (x0, y0, x1, y1), t in zip(boxes, tiles, strict=False):
-            d.rounded_rectangle((x0, y0, x1, y1), radius=rad, fill=(255, 255, 255, 20 if t.available else 10),
-                                outline=(255, 255, 255, 34), width=max(1, round(1.5 * s)))
-            ins = 34 * s
-            inner = (x1 - x0) - 2 * ins
-            dot = 9 * s
-            d.ellipse((x1 - ins - 2 * dot, y0 + ins + 4 * s, x1 - ins, y0 + ins + 4 * s + 2 * dot),
-                      fill=(*t.accent, 255) if t.available else (*GREY, 120))
-            d.text((x0 + ins, y0 + ins), fit_text(d, t.name, f_name, inner - 3 * dot), font=f_name,
-                   fill=(235, 235, 245, 170))
-            th_ = y1 - y0
-            vsize = min(th_ * 0.36, (x1 - x0) * 0.24)
-            f_val, f_unit = font(vsize, 600), font(vsize * 0.42, 500)
-            base = y1 - ins - (38 * s if t.detail else 0)
-            unit_w = d.textlength(t.unit, font=f_unit) + 8 * s if t.unit else 0
-            val = fit_text(d, t.value, f_val, inner - unit_w)
-            d.text((x0 + ins, base), val, font=f_val, fill=(255, 255, 255, 255 if t.available else 110), anchor="ls")
-            if t.unit:
-                d.text((x0 + ins + d.textlength(val, font=f_val) + 8 * s, base), t.unit, font=f_unit,
-                       fill=(235, 235, 245, 150), anchor="ls")
-            if t.detail:
-                d.text((x0 + ins, y1 - ins), fit_text(d, t.detail, f_detail, inner), font=f_detail,
-                       fill=(*t.accent, 230) if t.available else (235, 235, 245, 110), anchor="ls")
-        d.text((w - pad, h - pad * 0.55), footer, font=f_foot, fill=(235, 235, 245, 100), anchor="rs")
+        pad_x, pad_y, gap = 72 * s, 56 * s, 28 * s
+        tw = (self.width - 2 * pad_x - gap) / 2
+        th = (self.height - 2 * pad_y - gap) / 2
+        f_name, f_value = font(34 * s), font(72 * s, 600)
+        for i, (name, value, icon) in enumerate(rows[:4]):
+            x0 = pad_x + (i % 2) * (tw + gap)
+            y0 = pad_y + (i // 2) * (th + gap)
+            d.rounded_rectangle((x0, y0, x0 + tw, y0 + th), radius=36 * s, fill=(255, 255, 255, 36))
+            cx, cy, r = x0 + 40 * s + 48 * s, y0 + th / 2, 48 * s
+            d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=ORANGE)
+            _icon(d, icon, cx, cy, 25 * s)
+            tx = cx + r + 32 * s
+            width = x0 + tw - 40 * s - tx
+            d.text((tx, cy - 32 * s), fit_text(d, name, f_name, width), font=f_name, fill=(255, 255, 255, 179), anchor="ls")
+            d.text((tx, cy + 50 * s), fit_text(d, value, f_value, width), font=f_value, fill=WHITE, anchor="ls")
         return img
+
+
+def _icon(d: ImageDraw.ImageDraw, kind: str, cx: float, cy: float, u: float) -> None:
+    if kind == "thermometer":
+        d.rounded_rectangle((cx - 0.22 * u, cy - 0.95 * u, cx + 0.22 * u, cy + 0.3 * u), radius=0.22 * u, fill=WHITE)
+        d.ellipse((cx - 0.42 * u, cy + 0.05 * u, cx + 0.42 * u, cy + 0.89 * u), fill=WHITE)
+    elif kind == "drop":
+        d.ellipse((cx - 0.6 * u, cy - 0.1 * u, cx + 0.6 * u, cy + 1.1 * u), fill=WHITE)
+        d.polygon([(cx, cy - 1.0 * u), (cx - 0.55 * u, cy + 0.25 * u), (cx + 0.55 * u, cy + 0.25 * u)], fill=WHITE)
+    elif kind == "flash":
+        d.polygon([(cx + 0.15 * u, cy - 1.0 * u), (cx - 0.55 * u, cy + 0.15 * u), (cx - 0.05 * u, cy + 0.15 * u),
+                   (cx - 0.2 * u, cy + 1.0 * u), (cx + 0.55 * u, cy - 0.2 * u), (cx + 0.05 * u, cy - 0.2 * u)], fill=WHITE)
+    elif kind == "sun":
+        d.ellipse((cx - 0.38 * u, cy - 0.38 * u, cx + 0.38 * u, cy + 0.38 * u), fill=WHITE)
+        for k in range(8):
+            a = math.radians(k * 45)
+            d.line((cx + math.cos(a) * 0.62 * u, cy + math.sin(a) * 0.62 * u,
+                    cx + math.cos(a) * 0.95 * u, cy + math.sin(a) * 0.95 * u), fill=WHITE, width=max(2, round(0.16 * u)))
 
 
 _BG: dict[tuple[int, int], Image.Image] = {}
@@ -205,40 +117,67 @@ _BG: dict[tuple[int, int], Image.Image] = {}
 
 def _background(w: int, h: int) -> Image.Image:
     if (w, h) not in _BG:
-        grad = Image.linear_gradient("L").resize((w, h))
-        top = Image.new("RGB", (w, h), (22, 24, 34))
-        bottom = Image.new("RGB", (w, h), (8, 9, 14))
-        _BG[(w, h)] = Image.composite(bottom, top, grad)
+        a = math.radians(160)
+        dx, dy = math.sin(a), -math.cos(a)
+        half = abs(w / 2 * dx) + abs(h / 2 * dy)
+        sw, sh = 128, 72
+        small = Image.new("RGB", (sw, sh))
+        px = []
+        for y in range(sh):
+            for x in range(sw):
+                t = (((x + 0.5) / sw - 0.5) * w * dx + ((y + 0.5) / sh - 0.5) * h * dy) / (2 * half) + 0.5
+                t = min(max(t, 0), 1)
+                px.append(tuple(round(c0 + (c1 - c0) * t) for c0, c1 in zip((44, 62, 80), (27, 38, 49))))
+        small.putdata(px)
+        _BG[(w, h)] = small.resize((w, h), Image.Resampling.BILINEAR)
     return _BG[(w, h)].copy()
 
 
-CARD = FourEntitiesCard
+CARD = FourTilesCard
 ```
 
-Text uses the bundled Inter font (SIL OFL 1.1): `font(size, weight)`. For your own
-font put `MyFont.ttf` in `/config/card_camera/fonts/` and use `font(36, 600, "MyFont")`.
+**2. The camera** – **Settings → Devices & services → Add integration → Card Camera**,
+name it `Apple Home Feed`, pick **Four tiles**, 1280×720 and 0.2 fps. This creates
+`camera.apple_home_feed`.
 
-## Show it in Apple Home
-
-Cameras work best as their own HomeKit accessory. No `stream_source` is needed:
-the camera provides it.
+**3. The package** – save as `/config/packages/apple_home_feed.yaml`. It gives the
+camera its own HomeKit accessory; no `stream_source` is needed, the camera provides it:
 
 ```yaml
 homekit:
-  - name: Heating Feed
+  - name: Apple Home Feed
     port: 21070
     mode: accessory
     filter:
       include_entities:
-        - camera.heating_feed
+        - camera.apple_home_feed
     entity_config:
-      camera.heating_feed:
+      camera.apple_home_feed:
+        name: Sensors
         video_codec: libx264
         max_fps: 2
         max_width: 1280
         max_height: 720
         support_audio: false
 ```
+
+Packages must be enabled once in `configuration.yaml`:
+
+```yaml
+homeassistant:
+  packages: !include_dir_named packages
+```
+
+**4. Pair** – restart Home Assistant, then in the Home app tap **+ → Add Accessory** and
+enter the code from the **HomeKit Pairing** notification in Home Assistant.
+
+To make your own card, feed this example to an AI tool along with your entity names
+and describe the card you want. After editing a card file, reload its camera
+(**Card Camera → ⋮ → Reload**); a card with an error shows up under
+**Settings → Repairs** with the file and line.
+
+Text uses the bundled Inter font (SIL OFL 1.1): `font(size, weight)`. For your own
+font put `MyFont.ttf` in `/config/card_camera/fonts/` and use `font(36, 600, "MyFont")`.
 
 ## Tips
 
@@ -269,7 +208,7 @@ changed (worst case):
 
 | Card (frame rate) | 640×360 | 1280×720 | 1920×1080 |
 |---|---|---|---|
-| Example, four entities (0.2 fps) | 41 ms · 28 KB · 0.8 % | 99 ms · 67 KB · 2.0 % | 196 ms · 117 KB · 3.9 % |
+| Four tiles example (0.2 fps) | 18 ms · 18 KB · 0.4 % | 42 ms · 42 KB · 0.8 % | 78 ms · 76 KB · 1.6 % |
 | Heating rooms, 5 rooms (0.2 fps) | 34 ms · 33 KB · 0.7 % | 51 ms · 83 KB · 1.0 % | 81 ms · 151 KB · 1.6 % |
 | Flight radar (1 fps) | 24 ms · 23 KB · 2.4 % | 77 ms · 66 KB · 7.7 % | 165 ms · 122 KB · 16.5 % |
 
