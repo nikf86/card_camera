@@ -1,5 +1,10 @@
 # Card Camera
 
+<p>
+  <img src="docs/flight_radar.png" alt="Flight radar card in the Home app" width="45%">
+  <img src="docs/heating_rooms.png" alt="Heating rooms card in the Home app" width="45%">
+</p>
+
 Turns a **card** – a small Python file that draws entities – into a Home Assistant
 camera. No browser, no add-on: frames are drawn only when something changes, so a
 camera tile in the Apple Home app costs almost nothing.
@@ -7,13 +12,6 @@ camera tile in the Apple Home app costs almost nothing.
 - 640×360, 1280×720 or 1920×1080 (16:9, up to Apple's recommended maximum)
 - 0.1–5 frames per second, limited so small servers never struggle
 - A **Load** sensor and a **Benchmark** button per camera show how heavy a card is
-
-Two cards in the Apple Home app:
-
-<p>
-  <img src="docs/flight_radar.png" alt="Flight radar card in the Home app" width="45%">
-  <img src="docs/heating_rooms.png" alt="Heating rooms card in the Home app" width="45%">
-</p>
 
 ## Install
 
@@ -24,14 +22,15 @@ HACS → ⋮ → **Custom repositories** → add this repository's URL as type
 
 1. Save a card as a `.py` file in `/config/card_camera/` (the example below).
 2. **Settings → Devices & services → Add integration → Card Camera.**
-3. Pick the card, its entities, the resolution and the frame rate.
+3. Pick the card, the resolution and the frame rate.
 
 After editing a card file, reload its camera (**Card Camera → ⋮ → Reload**).
 A card with an error shows up under **Settings → Repairs** with the file and line.
 
 ## Example card
 
-Up to four entities as tiles. Save it as `/config/card_camera/four_entities.py`.
+Four entities as tiles. Save it as `/config/card_camera/four_entities.py` and
+replace the four entity IDs under `ENTITIES` with your own.
 
 To make your own card, feed this example to an AI tool along with your entity
 names and describe the card you want.
@@ -48,6 +47,13 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from custom_components.card_camera.card import Card, fit_text, font, number
+
+ENTITIES = [
+    "sensor.living_room_temperature",
+    "sensor.living_room_humidity",
+    "sensor.outdoor_temperature",
+    "binary_sensor.front_door",
+]
 
 ORANGE = (255, 159, 10)
 BLUE = (10, 132, 255)
@@ -83,12 +89,15 @@ class Tile:
 
 class FourEntitiesCard(Card):
     title = "Four entities"
-    description = "Up to 4 entities as tiles with name, value and unit."
+    description = "Four entities as tiles with name, value and unit."
     default_fps = 0.2
-    entities_needed = (1, 4)
+
+    @property
+    def watched(self) -> list[str]:
+        return ENTITIES
 
     def collect(self) -> tuple[list[Tile], str]:
-        tiles = [self._tile(e) for e in self.entities[:4]]
+        tiles = [self._tile(e) for e in ENTITIES[:4]]
         return tiles, "Updated " + dt_util.now().strftime("%H:%M")
 
     def _tile(self, entity_id: str) -> Tile:
