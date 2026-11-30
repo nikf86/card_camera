@@ -3,8 +3,8 @@
 **Home Assistant cards as cameras in Apple Home.**
 
 <p>
-  <img src="docs/app_flight_radar.png" alt="Flight radar card in the Home app" width="45%">
-  <img src="docs/app_heating_rooms.png" alt="Heating rooms card in the Home app" width="45%">
+  <img src="docs/phone_flight_radar.png" alt="Flight radar card in the Home app" width="45%">
+  <img src="docs/phone_heating_rooms.png" alt="Heating rooms card in the Home app" width="45%">
 </p>
 
 The Home app can't show Home Assistant dashboards, but it can show cameras. Card
@@ -26,7 +26,7 @@ HACS → ⋮ → **Custom repositories** → add this repository's URL as type
 
 ## Example: four sensors in Apple Home
 
-<img src="docs/app_four_tiles.png" alt="Four sensor tiles as a camera in the Home app" width="45%">
+<img src="docs/phone_four_tiles.png" alt="Four sensor tiles as a camera in the Home app" width="45%">
 
 **1. The card** – save as `/config/card_camera/four_tiles.py` and put your own entity
 IDs in `TILES` (name, entity, icon: `thermometer`, `drop`, `flash` or `sun`):
