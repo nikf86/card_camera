@@ -1,0 +1,120 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "New card camera",
+        "description": "Draws a card of entities as a camera picture, without a browser: light enough for Home app tiles. Cards are .py files in {folder} (see the README for an example).",
+        "data": {
+          "name": "Name",
+          "card": "Card"
+        },
+        "data_description": {
+          "name": "Becomes the camera name, e.g. Heating → camera.heating."
+        }
+      },
+      "settings": {
+        "title": "{card}",
+        "description": "{about}",
+        "data": {
+          "entities": "Entities",
+          "resolution": "Resolution",
+          "fps": "Frame rate"
+        },
+        "data_description": {
+          "entities": "This card shows {count}, in this order.",
+          "resolution": "1280×720 is sharp on phone and tablet tiles.",
+          "fps": "Maximum. A frame is drawn only when something changes. 0.2 suits sensors, 1 or more moving content."
+        }
+      }
+    },
+    "error": {
+      "entity_count": "Wrong number of entities for this card.",
+      "too_heavy": "Too heavy for small servers: at 1920×1080 use at most 2 frames per second."
+    },
+    "abort": {
+      "no_cards": "No cards yet. Save a card as a .py file in {folder} (the README has an example), then add Card Camera again."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "{card}",
+        "description": "{about}",
+        "data": {
+          "entities": "Entities",
+          "resolution": "Resolution",
+          "fps": "Frame rate"
+        },
+        "data_description": {
+          "entities": "This card shows {count}, in this order.",
+          "resolution": "1280×720 is sharp on phone and tablet tiles.",
+          "fps": "Maximum. A frame is drawn only when something changes. Edited a card file? Reload this entry (⋮ → Reload) to apply it."
+        }
+      }
+    },
+    "error": {
+      "entity_count": "Wrong number of entities for this card.",
+      "too_heavy": "Too heavy for small servers: at 1920×1080 use at most 2 frames per second."
+    },
+    "abort": {
+      "card_missing": "Card file '{card}' was not found in the card folder."
+    }
+  },
+  "selector": {
+    "resolution": {
+      "options": {
+        "640x360": "640×360 (lightest)",
+        "1280x720": "1280×720 (recommended)",
+        "1920x1080": "1920×1080 (sharpest, max 2 fps)"
+      }
+    },
+    "fps": {
+      "options": {
+        "0.1": "0.1 (every 10 s)",
+        "0.2": "0.2 (every 5 s, sensors)",
+        "0.5": "0.5 (every 2 s)",
+        "1": "1 per second (moving content)",
+        "2": "2 per second",
+        "5": "5 per second (fastest)"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "load": {
+        "name": "Load"
+      }
+    },
+    "button": {
+      "benchmark": {
+        "name": "Benchmark"
+      }
+    }
+  },
+  "services": {
+    "benchmark": {
+      "name": "Benchmark",
+      "description": "Draws a card camera's card many times at every resolution and reports drawing time, frame size, expected load and Home Assistant's CPU use (as a notification and as response data).",
+      "fields": {
+        "entity_id": {
+          "name": "Camera",
+          "description": "A Card Camera."
+        },
+        "frames": {
+          "name": "Frames",
+          "description": "Frames per resolution (5–100)."
+        }
+      }
+    }
+  },
+  "issues": {
+    "card_error": {
+      "title": "Card file {file} has an error",
+      "description": "The card could not be loaded, so it is missing from the card list and its camera can't start.\n\n`{error}`\n\nFix the file, then reload the camera (Settings → Devices & services → Card Camera → ⋮ → Reload). This message disappears once the file loads."
+    },
+    "card_missing": {
+      "title": "Card for {camera} not found",
+      "description": "The camera {camera} uses {file}, which no longer exists or doesn't load. Put the file back, or delete this camera and add it again with another card."
+    }
+  }
+}

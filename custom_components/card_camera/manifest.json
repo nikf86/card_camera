@@ -1,0 +1,20 @@
+{
+  "domain": "card_camera",
+  "name": "Card Camera",
+  "codeowners": [
+    "@nikf86"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "camera",
+    "http"
+  ],
+  "documentation": "https://github.com/nikf86/card_camera",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/nikf86/card_camera/issues",
+  "requirements": [
+    "Pillow>=10.1.0"
+  ],
+  "version": "2.1.0"
+}

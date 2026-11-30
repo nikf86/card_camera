@@ -1,0 +1,15 @@
+benchmark:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          integration: card_camera
+          domain: camera
+    frames:
+      default: 20
+      selector:
+        number:
+          min: 5
+          max: 100
+          mode: box
