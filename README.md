@@ -171,12 +171,6 @@ homeassistant:
   packages: !include_dir_named packages
 ```
 
-Already have a `homekit:` setup in `configuration.yaml` or another file? Keep it:
-Home Assistant merges this package's accessory with it. Each accessory needs its own
-port. A camera from YAML is updated from the package on every restart; cameras can
-also be added in the UI (**Settings → Devices & services → Add integration →
-Card Camera**) instead of the `card_camera:` block.
-
 **3. Pair** – restart Home Assistant, then in the Home app tap **+ → Add Accessory** and
 enter the code from the **HomeKit Pairing** notification in Home Assistant.
 
