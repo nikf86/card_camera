@@ -1,6 +1,6 @@
 # Card Camera
 
-**Home Assistant cards as cameras in Apple Home.**
+**Home Assistant cards as live camera feeds in Apple Home.**
 
 <p>
   <img src="docs/phone_flight_radar.png" alt="Flight radar card in the Home app" width="45%">
@@ -10,7 +10,7 @@
 The Home app can't show Home Assistant dashboards, but it can show cameras. Card
 Camera draws a **card** – a small Python file that lays out your entities – as a
 camera picture, and HomeKit Bridge passes that camera to Apple Home. Your sensors
-then appear as a camera tile on iPhone, iPad, Mac and Apple TV.
+then appear as a camera tile on iPhone, iPad, Mac, Apple TV and Apple HomeView.
 
 No browser and no add-on: frames are drawn only when a value changes, so a tile
 costs almost nothing.
