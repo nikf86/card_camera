@@ -1,13 +1,19 @@
 # Card Camera
 
+**Home Assistant cards as cameras in Apple Home.**
+
 <p>
   <img src="docs/flight_radar.png" alt="Flight radar card in the Home app" width="45%">
   <img src="docs/heating_rooms.png" alt="Heating rooms card in the Home app" width="45%">
 </p>
 
-Turns a **card** – a small Python file that draws entities – into a Home Assistant
-camera. No browser, no add-on: frames are drawn only when something changes, so a
-camera tile in the Apple Home app costs almost nothing.
+The Home app can't show Home Assistant dashboards, but it can show cameras. Card
+Camera draws a **card** – a small Python file that lays out your entities – as a
+camera picture, and HomeKit Bridge passes that camera to Apple Home. Your sensors
+then appear as a camera tile on iPhone, iPad, Mac and Apple TV.
+
+No browser and no add-on: frames are drawn only when a value changes, so a tile
+costs almost nothing.
 
 - 640×360, 1280×720 or 1920×1080 (16:9, up to Apple's recommended maximum)
 - 0.1–5 frames per second, limited so small servers never struggle
@@ -233,6 +239,19 @@ homekit:
         max_height: 720
         support_audio: false
 ```
+
+## Tips
+
+- **Tile vs. live view:** the Home tab refreshes a camera tile about every 10 seconds,
+  which suits sensors. The live view plays at the camera's frame rate.
+- **Resolution:** 1280×720 is sharp on iPhone and iPad; use 1920×1080 for an Apple TV
+  on a large screen, and set `max_width` / `max_height` in HomeKit to match.
+- **Frame rate:** 0.2 fps for sensors, 1 fps for moving content such as a radar.
+  `max_fps: 2` in HomeKit is enough.
+- **Card design:** use large text and keep content clear of the tile's rounded corners
+  and of the labels Apple TV shows at the bottom.
+- **More feeds:** add one Card Camera per card and give each its own HomeKit
+  accessory and port.
 
 ## How heavy is a card?
 
